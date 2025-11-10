@@ -1,0 +1,22 @@
+{
+  "name": "claude-test",
+  "version": "1.0.0",
+  "description": "LLM Tool with Rate Limiting and Circuit Breaker",
+  "main": "tools/llm.tool.ts",
+  "scripts": {
+    "test": "tsx tools/llm.tool.test.ts",
+    "build": "tsc",
+    "lint": "eslint . --ext .ts"
+  },
+  "keywords": ["llm", "anthropic", "claude", "rate-limiting", "circuit-breaker"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.3"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.32.1"
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Outreach Context Schema",
+  "description": "Schema for latest.context.json and outreach.context.json",
+
+  "definitions": {
+    "latest_context": {
+      "type": "object",
+      "required": ["version", "pipeline", "target", "offer"],
+      "properties": {
+        "version": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "pipeline": {
+          "type": "object",
+          "required": ["id", "stage", "lang"],
+          "properties": {
+            "id": {"type": "string"},
+            "stage": {"type": "string", "enum": ["research", "outreach", "booking", "delivery"]},
+            "lang": {"type": "string", "pattern": "^[a-z]{2}$"}
+          }
+        },
+        "target": {
+          "type": "object",
+          "required": ["city", "country", "industry"],
+          "properties": {
+            "city": {"type": "string"},
+            "country": {"type": "string"},
+            "industry": {"type": "string"},
+            "company_size": {"type": "string"},
+            "pain_point": {"type": "string"},
+            "target_count": {"type": "integer", "minimum": 1}
+          }
+        },
+        "offer": {
+          "type": "object",
+          "required": ["outcome"],
+          "properties": {
+            "outcome": {"type": "string"},
+            "value_proposition": {"type": "string"},
+            "delivery_timeframe": {"type": "string"},
+            "investment_range": {"type": "string"}
+          }
+        },
+        "prospect_list": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "email"],
+            "properties": {
+              "id": {"type": "string"},
+              "name": {"type": "string"},
+              "company": {"type": "string"},
+              "email": {"type": "string", "format": "email"},
+              "linkedin": {"type": "string"},
+              "channel_preference": {"type": "string", "enum": ["email", "linkedin", "whatsapp"]}
+            }
+          }
+        }
+      }
+    },
+
+    "outreach_context": {
+      "type": "object",
+      "required": ["version", "campaigns", "stats"],
+      "properties": {
+        "version": {"type": "string"},
+        "campaigns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["campaign_id", "timestamp", "psl_used", "results"],
+            "properties": {
+              "campaign_id": {"type": "string"},
+              "timestamp": {"type": "string", "format": "date-time"},
+              "psl_used": {
+                "type": "object",
+                "required": ["point", "story", "lesson", "psl_score"],
+                "properties": {
+                  "point": {"type": "string"},
+                  "story": {"type": "string"},
+                  "lesson": {"type": "string"},
+                  "tone": {"type": "string"},
+                  "lang": {"type": "string"},
+                  "psl_score": {"type": "number", "minimum": 0, "maximum": 1}
+                }
+              },
+              "variants": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {"type": "string"},
+                    "copy": {"type": "string"},
+                    "word_count": {"type": "integer"},
+                    "subject_line": {"type": "string"},
+                    "sent_count": {"type": "integer"}
+                  }
+                }
+              },
+              "results": {
+                "type": "object",
+                "properties": {
+                  "sent": {"type": "integer"},
+                  "positive": {"type": "integer"},
+                  "neutral": {"type": "integer"},
+                  "negative": {"type": "integer"},
+                  "auto_reply": {"type": "integer"}
+                }
+              },
+              "positive_leads": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "prospect_id": {"type": "string"},
+                    "reply_text": {"type": "string"},
+                    "variant_used": {"type": "string"},
+                    "handoff_timestamp": {"type": "string", "format": "date-time"}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "guardrail_failures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "timestamp": {"type": "string", "format": "date-time"},
+              "failure_type": {"type": "string"},
+              "details": {"type": "string"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

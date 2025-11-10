@@ -1,0 +1,15 @@
+{
+  "version": "1.0.0",
+  "campaigns": [],
+  "active_campaign": null,
+  "stats": {
+    "total_campaigns": 0,
+    "total_sent": 0,
+    "total_positive": 0,
+    "total_neutral": 0,
+    "total_negative": 0,
+    "conversion_rate": 0.0
+  },
+  "guardrail_failures": [],
+  "last_updated": "2025-11-10T00:00:00Z"
+}

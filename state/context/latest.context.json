@@ -1,0 +1,46 @@
+{
+  "version": "1.0.0",
+  "updated_at": "2025-11-10T00:00:00Z",
+  "pipeline": {
+    "id": "pipeline_001",
+    "stage": "outreach",
+    "lang": "en"
+  },
+  "target": {
+    "city": "Istanbul",
+    "country": "Turkey",
+    "industry": "E-commerce",
+    "company_size": "50-200",
+    "pain_point": "High cart abandonment rate (>70%) due to complex checkout process",
+    "target_count": 20
+  },
+  "offer": {
+    "outcome": "Reduce cart abandonment by 45% in 60 days with 1-click checkout optimization",
+    "value_proposition": "Increase completed purchases without changing your existing payment infrastructure",
+    "delivery_timeframe": "60 days",
+    "investment_range": "$5,000-$15,000"
+  },
+  "prospect_list": [
+    {
+      "id": "p001",
+      "name": "Ahmet Yılmaz",
+      "company": "TechMart Turkey",
+      "email": "ahmet@techmart.com.tr",
+      "linkedin": "linkedin.com/in/ahmetyilmaz",
+      "channel_preference": "email"
+    },
+    {
+      "id": "p002",
+      "name": "Elif Demir",
+      "company": "Istanbul Fashion Hub",
+      "email": "elif@fashionhub.com.tr",
+      "linkedin": "linkedin.com/in/elifdemir",
+      "channel_preference": "linkedin"
+    }
+  ],
+  "metadata": {
+    "campaign_source": "linkedin_search",
+    "qualification_score": 0.85,
+    "priority": "high"
+  }
+}

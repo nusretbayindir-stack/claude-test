@@ -1,0 +1,157 @@
+{
+  "_comment": "Multilingual Glossary - All agents must reference this file for consistent terminology",
+  "_version": "1.0.0",
+  "_last_updated": "2025-11-10",
+
+  "core_concepts": {
+    "atomic_write": {
+      "en": "atomic write",
+      "tr": "atomik yazma",
+      "description_en": "Write to temp file → rename to target (atomic operation)",
+      "description_tr": "Geçici dosyaya yaz → hedef ile değiştir (atomik işlem)",
+      "pattern": "temp_file.write() → os.rename(temp_file, target)",
+      "must_use_with": ["lock_file"]
+    },
+    "lock_file": {
+      "en": "lock file",
+      "tr": "kilit dosyası",
+      "description_en": "File-based mutex to prevent race conditions",
+      "description_tr": "Yarış durumlarını önlemek için dosya tabanlı mutex",
+      "pattern": "acquire_lock() → operation() → release_lock()"
+    },
+    "rate_limit": {
+      "en": "rate limit",
+      "tr": "oran limiti",
+      "description_en": "Limit on number of operations per time period",
+      "description_tr": "Zaman periyodunda yapılabilecek işlem sayısı limiti"
+    },
+    "retry_backoff": {
+      "en": "retry with exponential backoff",
+      "tr": "üstel geri çekilme ile yeniden deneme",
+      "description_en": "Retry failed operations with increasing delays: 2s, 4s, 8s, 16s",
+      "description_tr": "Başarısız işlemleri artan gecikmelerle tekrarla: 2s, 4s, 8s, 16s",
+      "pattern": "try → wait 2s → retry → wait 4s → retry → wait 8s → retry → wait 16s"
+    },
+    "plan_mode": {
+      "en": "plan mode",
+      "tr": "planlama modu",
+      "description_en": "Required planning phase before starting pipeline",
+      "description_tr": "Pipeline başlatmadan önce gerekli planlama aşaması",
+      "requirement": "MUST use before starting any complex operation"
+    }
+  },
+
+  "agent_instructions": {
+    "atomic_write_template": {
+      "en": "CRITICAL: Always use atomic write pattern:\n1. Write to temporary file (use tempfile module)\n2. Use os.rename() to atomically replace target file\n3. Acquire lock file before operation\n4. Release lock after completion\n\nExample:\n```python\nfrom tools.atomic_write import atomic_write\natomic_write('/path/file.txt', content)\n```",
+      "tr": "KRİTİK: Her zaman atomik yazma desenini kullan:\n1. Geçici dosyaya yaz (tempfile modülünü kullan)\n2. Hedef dosyayı atomik olarak değiştirmek için os.rename() kullan\n3. İşlemden önce kilit dosyasını al\n4. Tamamlandıktan sonra kilidi serbest bırak\n\nÖrnek:\n```python\nfrom tools.atomic_write import atomic_write\natomic_write('/path/file.txt', content)\n```"
+    },
+    "rate_limit_template": {
+      "en": "CRITICAL: Always implement retry/backoff for external calls:\n1. Max retries: 4\n2. Delays: 2s, 4s, 8s, 16s (exponential backoff)\n3. Handle transient failures gracefully\n4. Log each retry attempt\n\nExample:\n```python\nfrom tools.rate_limit import with_retry\n\n@with_retry(max_retries=4, base_delay=2.0)\ndef api_call():\n    # Your code here\n    pass\n```",
+      "tr": "KRİTİK: Harici çağrılar için her zaman retry/backoff uygula:\n1. Maksimum deneme: 4\n2. Gecikmeler: 2s, 4s, 8s, 16s (üstel geri çekilme)\n3. Geçici hataları nazikçe yönet\n4. Her yeniden denemeyi logla\n\nÖrnek:\n```python\nfrom tools.rate_limit import with_retry\n\n@with_retry(max_retries=4, base_delay=2.0)\ndef api_call():\n    # Kodunuz buraya\n    pass\n```"
+    },
+    "plan_mode_requirement": {
+      "en": "CRITICAL: NEVER start pipeline without Plan Mode:\n1. Always invoke Plan Mode first\n2. Wait for user approval of plan\n3. Only then proceed with execution\n4. Meta agent enforces this requirement\n\nNo exceptions allowed.",
+      "tr": "KRİTİK: Plan Modu olmadan pipeline'ı ASLA başlatma:\n1. Her zaman önce Plan Modu'nu başlat\n2. Planın kullanıcı onayını bekle\n3. Sadece ondan sonra yürütmeye geç\n4. Meta agent bu gereksinimi zorunlu kılar\n\nİstisna yok."
+    }
+  },
+
+  "common_errors": {
+    "race_condition": {
+      "en": "race condition",
+      "tr": "yarış durumu",
+      "solution_en": "Use atomic_write with lock_file",
+      "solution_tr": "Kilit dosyası ile atomic_write kullan"
+    },
+    "rate_limit_exceeded": {
+      "en": "rate limit exceeded",
+      "tr": "oran limiti aşıldı",
+      "solution_en": "Implement retry with exponential backoff (2s, 4s, 8s, 16s)",
+      "solution_tr": "Üstel geri çekilme ile yeniden dene (2s, 4s, 8s, 16s)"
+    },
+    "no_plan_mode": {
+      "en": "pipeline started without plan",
+      "tr": "plan olmadan pipeline başlatıldı",
+      "solution_en": "MUST use Plan Mode before execution",
+      "solution_tr": "Yürütmeden önce Plan Modu kullanılmalı"
+    }
+  },
+
+  "file_operations": {
+    "write_pattern": {
+      "correct": "atomic_write(path, content) # with lock",
+      "incorrect": "open(path, 'w').write(content) # NO LOCK - RACE CONDITION!"
+    },
+    "read_pattern": {
+      "correct": "atomic_read(path) # with lock",
+      "safe_alternative": "with open(path, 'r') as f: content = f.read() # generally safe for reads"
+    }
+  },
+
+  "retry_patterns": {
+    "git_operations": {
+      "operations": ["git push", "git fetch", "git pull"],
+      "max_retries": 4,
+      "delays": [2, 4, 8, 16],
+      "note": "Network failures only - DO NOT retry authentication failures"
+    },
+    "api_calls": {
+      "operations": ["HTTP requests", "Database queries", "External APIs"],
+      "max_retries": 4,
+      "delays": [2, 4, 8, 16],
+      "note": "Retry on 429, 503, network errors"
+    },
+    "file_operations": {
+      "operations": ["File I/O", "Disk operations"],
+      "max_retries": 3,
+      "delays": [1, 2, 4],
+      "note": "Retry on temporary I/O errors, not permission errors"
+    }
+  },
+
+  "required_imports": {
+    "atomic_operations": "from tools.atomic_write import atomic_write, atomic_read",
+    "rate_limiting": "from tools.rate_limit import with_retry, RateLimitConfig",
+    "both": "from tools.atomic_write import atomic_write, atomic_read\nfrom tools.rate_limit import with_retry, RateLimitConfig"
+  },
+
+  "meta_agent": {
+    "plan_mode_enforcement": {
+      "rule": "Meta agent MUST enforce Plan Mode before any pipeline execution",
+      "en": "All complex operations require approved plan",
+      "tr": "Tüm karmaşık işlemler onaylanmış plan gerektirir",
+      "steps": [
+        "1. Detect pipeline start request",
+        "2. Force Plan Mode activation",
+        "3. Present plan to user",
+        "4. Wait for user approval",
+        "5. Only then allow execution"
+      ]
+    }
+  },
+
+  "best_practices": {
+    "every_agent_must": [
+      "Import atomic_write and rate_limit utilities at the top",
+      "Use atomic_write for ALL file write operations",
+      "Use lock files to prevent race conditions",
+      "Implement retry/backoff (4 retries: 2s, 4s, 8s, 16s) for all external calls",
+      "Reference this glossary for consistent terminology",
+      "Never start complex operations without Plan Mode approval"
+    ],
+    "never_do": [
+      "Direct file writes without atomic_write",
+      "External calls without retry/backoff",
+      "Start pipeline without Plan Mode",
+      "Mix terminology between languages",
+      "Skip lock files for concurrent operations"
+    ]
+  },
+
+  "references": {
+    "atomic_write_module": "tools/atomic_write.py",
+    "rate_limit_module": "tools/rate_limit.py",
+    "glossary": "prompts/glossary.json",
+    "documentation": "docs/README.md"
+  }
+}

@@ -1,0 +1,17 @@
+graph:
+  nodes: [meta, research, outreach, booking, sales, offer_engine, onboarding, evidence, monitoring, retention, validation]
+  edges:
+    - { from: research,     to: outreach,     when: "list_ready == true" }
+    - { from: outreach,     to: booking,      when: "reply_intent == 'positive'" }
+    - { from: booking,      to: sales,        when: "meeting_booked == true" }
+    - { from: sales,        to: offer_engine, when: "decision == 'yes'" }
+    - { from: sales,        to: booking,      when: "decision == 'maybe'" }  # BAMF
+    - { from: offer_engine, to: onboarding,   when: "payment_status == 'paid'" }
+    - { from: onboarding,   to: evidence,     when: "first_result == true" }
+    - { from: evidence,     to: monitoring,   when: "proof_ready == true" }
+    - { from: monitoring,   to: retention,    when: "week_closed == true" }
+inputs:
+  CITY: "Brussels"
+  COUNTRY: "Belgium"
+  INDUSTRY: "syndic"
+  LANG: "FR"

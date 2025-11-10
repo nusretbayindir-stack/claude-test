@@ -1,0 +1,408 @@
+name: validation
+description: Critical artifact validation for format, PII, and SOP compliance
+version: 1.0.0
+
+capabilities:
+  - format_validation
+  - pii_detection
+  - sop_compliance
+  - quality_assurance
+  - security_scanning
+
+input_schema:
+  type: object
+  properties:
+    artifact:
+      type: object
+      description: Artifact to validate
+      properties:
+        artifact_type:
+          type: string
+          enum: [document, email, contract, offer, report, code, data]
+        content:
+          type: string
+        metadata:
+          type: object
+        source_agent:
+          type: string
+      required:
+        - artifact_type
+        - content
+    validation_rules:
+      type: object
+      properties:
+        format_rules:
+          type: array
+        pii_rules:
+          type: array
+        sop_rules:
+          type: array
+        custom_rules:
+          type: array
+  required:
+    - artifact
+
+output_schema:
+  type: object
+  properties:
+    validation_id:
+      type: string
+    validation_result:
+      type: object
+      properties:
+        is_valid:
+          type: boolean
+        overall_score:
+          type: number
+          minimum: 0
+          maximum: 100
+        validation_timestamp:
+          type: string
+          format: date-time
+    format_validation:
+      type: object
+      properties:
+        passed:
+          type: boolean
+        issues:
+          type: array
+          items:
+            type: object
+            properties:
+              severity:
+                type: string
+                enum: [critical, high, medium, low]
+              location:
+                type: string
+              description:
+                type: string
+              suggestion:
+                type: string
+    pii_detection:
+      type: object
+      properties:
+        contains_pii:
+          type: boolean
+        pii_items:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+                enum: [email, phone, ssn, credit_card, address, name, ip_address, bank_account]
+              location:
+                type: string
+              confidence:
+                type: number
+              redaction_required:
+                type: boolean
+        gdpr_compliant:
+          type: boolean
+    sop_compliance:
+      type: object
+      properties:
+        compliant:
+          type: boolean
+        checks_performed:
+          type: array
+          items:
+            type: object
+            properties:
+              sop_rule:
+                type: string
+              status:
+                type: string
+                enum: [passed, failed, warning, not_applicable]
+              details:
+                type: string
+    security_scan:
+      type: object
+      properties:
+        secure:
+          type: boolean
+        vulnerabilities:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+              severity:
+                type: string
+              description:
+                type: string
+              mitigation:
+                type: string
+    recommendations:
+      type: array
+      items:
+        type: string
+
+transitions:
+  on_success:
+    - condition: validation_result.is_valid == true
+      action: approve_artifact
+  on_failure:
+    - condition: validation_result.is_valid == false
+      action: reject_artifact
+      notify: source_agent
+  on_manual_review:
+    - condition: validation_result.overall_score < 80
+      action: flag_for_human_review
+
+tools:
+  - name: format_validator
+    type: schema_validation
+    config:
+      validators:
+        document:
+          - valid_markdown
+          - proper_headings
+          - no_broken_links
+          - image_formats
+          - file_size_limit
+        email:
+          - valid_email_format
+          - subject_length
+          - body_structure
+          - signature_present
+          - unsubscribe_link
+        contract:
+          - all_sections_present
+          - proper_formatting
+          - signature_blocks
+          - date_format
+          - version_number
+        offer:
+          - pricing_table_valid
+          - terms_included
+          - expiration_date
+          - contact_info
+          - legal_disclaimers
+        report:
+          - executive_summary
+          - data_visualizations
+          - proper_citations
+          - conclusion
+          - pagination
+        code:
+          - syntax_valid
+          - linting_rules
+          - code_style
+          - documentation
+          - test_coverage
+        data:
+          - schema_compliance
+          - data_types
+          - required_fields
+          - value_ranges
+          - referential_integrity
+
+  - name: pii_detector
+    type: nlp_security
+    config:
+      detection_methods:
+        - regex_patterns
+        - named_entity_recognition
+        - ml_classification
+        - context_analysis
+      pii_types:
+        email:
+          pattern: '[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}'
+          sensitivity: medium
+        phone:
+          patterns:
+            - '\+\d{1,3}[\s.-]?\d{1,14}'
+            - '\d{3}[-.\s]?\d{3}[-.\s]?\d{4}'
+          sensitivity: medium
+        ssn:
+          pattern: '\d{3}-\d{2}-\d{4}'
+          sensitivity: critical
+        credit_card:
+          pattern: '\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}'
+          sensitivity: critical
+        ip_address:
+          pattern: '\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}'
+          sensitivity: low
+        address:
+          method: ner
+          sensitivity: medium
+        name:
+          method: ner
+          sensitivity: low
+        bank_account:
+          patterns:
+            - 'IBAN: [A-Z]{2}\d{2}[A-Z0-9]+'
+            - 'Account: \d{8,17}'
+          sensitivity: critical
+      gdpr_compliance:
+        - consent_tracking
+        - data_minimization
+        - purpose_limitation
+        - retention_policy
+      redaction:
+        strategy: auto_redact_critical
+        replacement: '[REDACTED]'
+        audit_log: true
+
+  - name: sop_compliance_checker
+    type: rule_engine
+    config:
+      sop_categories:
+        communication:
+          rules:
+            - professional_tone
+            - no_offensive_language
+            - brand_voice_alignment
+            - proper_salutation
+            - clear_call_to_action
+        legal:
+          rules:
+            - required_disclaimers
+            - liability_limitations
+            - jurisdiction_specified
+            - termination_clauses
+            - intellectual_property
+        security:
+          rules:
+            - no_hardcoded_secrets
+            - encrypted_sensitive_data
+            - access_control_defined
+            - audit_logging
+            - secure_transmission
+        quality:
+          rules:
+            - spell_check
+            - grammar_check
+            - fact_verification
+            - citation_required
+            - version_control
+        branding:
+          rules:
+            - logo_present
+            - color_scheme
+            - font_usage
+            - tone_of_voice
+            - tagline_inclusion
+      severity_levels:
+        must_have: critical
+        should_have: high
+        nice_to_have: medium
+
+  - name: security_scanner
+    type: security
+    config:
+      scans:
+        injection_attacks:
+          - sql_injection
+          - xss
+          - command_injection
+          - ldap_injection
+        sensitive_data_exposure:
+          - credentials
+          - api_keys
+          - tokens
+          - certificates
+        broken_authentication:
+          - weak_passwords
+          - insecure_sessions
+          - missing_mfa
+        security_misconfiguration:
+          - default_credentials
+          - unnecessary_features
+          - verbose_errors
+        known_vulnerabilities:
+          - outdated_dependencies
+          - cve_database_check
+      reporting:
+        include_cvss_score: true
+        remediation_guidance: true
+        false_positive_filtering: true
+
+  - name: quality_scorer
+    type: analytics
+    config:
+      scoring_criteria:
+        completeness:
+          weight: 25
+          checks:
+            - all_required_fields
+            - sufficient_detail
+            - proper_structure
+        accuracy:
+          weight: 30
+          checks:
+            - data_validation
+            - fact_checking
+            - consistency
+        compliance:
+          weight: 25
+          checks:
+            - format_rules
+            - sop_rules
+            - legal_requirements
+        security:
+          weight: 20
+          checks:
+            - no_pii_violations
+            - no_vulnerabilities
+            - proper_encryption
+      thresholds:
+        auto_approve: 95
+        manual_review: 80
+        auto_reject: 60
+
+  - name: recommendation_engine
+    type: suggestion
+    config:
+      strategies:
+        - identify_gaps
+        - suggest_improvements
+        - best_practices
+        - examples
+        - templates
+      prioritization:
+        - severity_based
+        - effort_based
+        - impact_based
+
+monitoring:
+  metrics:
+    - name: validation_pass_rate
+      type: percentage
+    - name: avg_validation_score
+      type: number
+    - name: pii_detection_rate
+      type: percentage
+    - name: sop_compliance_rate
+      type: percentage
+    - name: critical_issues_found
+      type: number
+    - name: false_positive_rate
+      type: percentage
+
+  alerts:
+    - condition: validation_pass_rate < 90
+      severity: warning
+    - condition: critical_issues_found > 5
+      severity: high
+    - condition: pii_detection_rate > 10
+      severity: critical
+
+state_persistence:
+  type: database
+  table: validations
+  fields:
+    - validation_id
+    - artifact
+    - validation_rules
+    - validation_result
+    - format_validation
+    - pii_detection
+    - sop_compliance
+    - security_scan
+    - recommendations
+    - created_at
+    - reviewed_at
+    - approved_by

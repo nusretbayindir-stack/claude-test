@@ -1,0 +1,270 @@
+name: onboarding
+description: 7-day first results onboarding program
+version: 1.0.0
+
+capabilities:
+  - customer_onboarding
+  - milestone_tracking
+  - training_delivery
+  - first_results_achievement
+
+input_schema:
+  type: object
+  properties:
+    customer_info:
+      type: object
+      description: Customer information from offer
+      properties:
+        customer_id:
+          type: string
+        offer_id:
+          type: string
+        package:
+          type: string
+        customizations:
+          type: array
+        contact_info:
+          type: object
+      required:
+        - customer_id
+        - offer_id
+        - package
+    project_scope:
+      type: object
+      properties:
+        deliverables:
+          type: array
+          items:
+            type: string
+        timeline:
+          type: string
+        success_criteria:
+          type: array
+          items:
+            type: string
+  required:
+    - customer_info
+    - project_scope
+
+output_schema:
+  type: object
+  properties:
+    onboarding_id:
+      type: string
+    status:
+      type: string
+      enum: [in_progress, completed, delayed, blocked]
+    current_day:
+      type: integer
+      minimum: 0
+      maximum: 7
+    milestones:
+      type: array
+      items:
+        type: object
+        properties:
+          day:
+            type: integer
+          title:
+            type: string
+          status:
+            type: string
+            enum: [pending, in_progress, completed, blocked]
+          completed_at:
+            type: string
+            format: date-time
+    first_result:
+      type: object
+      properties:
+        achieved:
+          type: boolean
+        description:
+          type: string
+        metrics:
+          type: object
+        achieved_at:
+          type: string
+          format: date-time
+    customer_satisfaction:
+      type: object
+      properties:
+        score:
+          type: number
+          minimum: 0
+          maximum: 10
+        feedback:
+          type: string
+
+transitions:
+  on_success:
+    - condition: first_result.achieved == true
+      next_agent: evidence
+      event: first_result_achieved
+  on_failure:
+    - condition: status == 'blocked'
+      next_agent: monitoring
+      event: onboarding_blocked
+  on_timeout:
+    - after: 7d
+      condition: first_result.achieved == false
+      next_agent: monitoring
+      event: onboarding_delayed
+
+tools:
+  - name: onboarding_planner
+    type: project_management
+    config:
+      duration: 7d
+      milestones:
+        day_0:
+          - title: "Kickoff Call"
+            tasks:
+              - introduction
+              - expectations_alignment
+              - tool_access_setup
+            deliverable: "Kickoff meeting notes"
+        day_1:
+          - title: "Environment Setup"
+            tasks:
+              - account_creation
+              - permissions_configuration
+              - integrations_setup
+            deliverable: "Live environment"
+        day_2:
+          - title: "Training Session 1"
+            tasks:
+              - platform_overview
+              - basic_workflows
+              - qa_session
+            deliverable: "Training materials"
+        day_3:
+          - title: "First Implementation"
+            tasks:
+              - select_use_case
+              - configure_workflow
+              - test_execution
+            deliverable: "Working prototype"
+        day_4:
+          - title: "Optimization & Testing"
+            tasks:
+              - refinement
+              - edge_case_testing
+              - performance_tuning
+            deliverable: "Optimized workflow"
+        day_5:
+          - title: "First Production Run"
+            tasks:
+              - production_deployment
+              - monitoring_setup
+              - initial_results
+            deliverable: "Production results"
+        day_6:
+          - title: "Results Review"
+            tasks:
+              - metrics_analysis
+              - feedback_collection
+              - next_steps_planning
+            deliverable: "Results report"
+        day_7:
+          - title: "Handoff & Documentation"
+            tasks:
+              - documentation_delivery
+              - knowledge_transfer
+              - ongoing_support_setup
+            deliverable: "Complete documentation"
+
+  - name: progress_tracker
+    type: monitoring
+    config:
+      daily_checkins: true
+      milestone_validation: true
+      blocker_detection: true
+      auto_escalation:
+        enabled: true
+        conditions:
+          - milestone_delayed > 1d
+          - customer_unresponsive > 2d
+          - technical_blocker > 4h
+
+  - name: training_delivery
+    type: education
+    config:
+      formats:
+        - live_sessions
+        - video_recordings
+        - documentation
+        - interactive_tutorials
+      languages: [NL, FR, EN, TR]
+      customization_level: package_based
+      assessment_enabled: true
+
+  - name: first_result_validator
+    type: validation
+    config:
+      success_criteria:
+        - quantitative_metric_achieved
+        - customer_confirmed
+        - documentation_complete
+        - handoff_successful
+      evidence_required:
+        - screenshots
+        - metrics_data
+        - customer_feedback
+        - completion_checklist
+
+  - name: communication_scheduler
+    type: notification
+    config:
+      daily_updates: true
+      milestone_notifications: true
+      reminder_system:
+        - type: email
+          schedule: daily
+        - type: slack
+          schedule: real_time
+      escalation_protocol:
+        - level_1: account_manager
+          after: 1d
+        - level_2: senior_consultant
+          after: 2d
+        - level_3: cto
+          after: 3d
+
+monitoring:
+  metrics:
+    - name: onboarding_completion_rate
+      type: percentage
+    - name: avg_time_to_first_result
+      type: duration
+    - name: customer_satisfaction_score
+      type: number
+    - name: milestone_on_time_rate
+      type: percentage
+    - name: blocker_resolution_time
+      type: duration
+
+  alerts:
+    - condition: current_day > 3 && milestones_completed < 3
+      severity: warning
+    - condition: current_day > 5 && first_result.achieved == false
+      severity: critical
+    - condition: customer_satisfaction.score < 7
+      severity: warning
+
+state_persistence:
+  type: database
+  table: onboarding_sessions
+  fields:
+    - onboarding_id
+    - customer_info
+    - project_scope
+    - status
+    - current_day
+    - milestones
+    - first_result
+    - customer_satisfaction
+    - blockers
+    - created_at
+    - updated_at
+    - completed_at
+    - notes

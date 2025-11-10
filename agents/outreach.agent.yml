@@ -1,0 +1,121 @@
+name: outreach
+description: PSL A/B snippet generator and multi-channel sender
+version: 1.0.0
+
+capabilities:
+  - snippet_generation
+  - ab_testing
+  - multi_channel_sending
+  - response_tracking
+
+input_schema:
+  type: object
+  properties:
+    target_profile:
+      type: object
+      description: Target customer profile
+      properties:
+        industry:
+          type: string
+        company_size:
+          type: string
+        pain_points:
+          type: array
+          items:
+            type: string
+    channels:
+      type: array
+      description: Communication channels to use
+      items:
+        type: string
+        enum: [email, linkedin, phone, sms]
+      default: [email, linkedin]
+  required:
+    - target_profile
+
+output_schema:
+  type: object
+  properties:
+    campaign_id:
+      type: string
+      description: Unique campaign identifier
+    snippets:
+      type: array
+      description: Generated A/B test snippets
+      items:
+        type: object
+        properties:
+          variant:
+            type: string
+          content:
+            type: string
+          language:
+            type: string
+    sent_count:
+      type: integer
+    response_status:
+      type: string
+      enum: [positive, negative, no_response]
+
+transitions:
+  on_success:
+    - condition: response_status == 'positive'
+      next_agent: booking
+      event: positive_response
+  on_failure:
+    - condition: response_status == 'negative'
+      next_agent: monitoring
+      event: negative_response
+  on_timeout:
+    - after: 7d
+      next_agent: monitoring
+      event: no_response_timeout
+
+tools:
+  - name: snippet_generator
+    type: psl_template
+    config:
+      templates_path: prompts/outreach/
+      languages: [NL, FR, EN, TR]
+
+  - name: ab_tester
+    type: variant_generator
+    config:
+      variants_count: 2
+      metrics: [open_rate, click_rate, response_rate]
+
+  - name: multi_channel_sender
+    type: communication
+    config:
+      email_provider: sendgrid
+      linkedin_api: true
+      sms_provider: twilio
+      retry_policy:
+        max_attempts: 3
+        backoff: exponential
+
+monitoring:
+  metrics:
+    - name: send_success_rate
+      type: percentage
+    - name: response_rate
+      type: percentage
+    - name: positive_response_rate
+      type: percentage
+
+  alerts:
+    - condition: send_success_rate < 0.8
+      severity: warning
+    - condition: response_rate < 0.05
+      severity: info
+
+state_persistence:
+  type: database
+  table: outreach_campaigns
+  fields:
+    - campaign_id
+    - target_profile
+    - snippets
+    - sent_at
+    - response_status
+    - response_at

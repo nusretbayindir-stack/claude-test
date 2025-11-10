@@ -1,0 +1,277 @@
+name: evidence
+description: First result proof package compiler and documentation generator
+version: 1.0.0
+
+capabilities:
+  - evidence_collection
+  - proof_compilation
+  - case_study_generation
+  - testimonial_capture
+
+input_schema:
+  type: object
+  properties:
+    onboarding_context:
+      type: object
+      description: Context from onboarding completion
+      properties:
+        onboarding_id:
+          type: string
+        customer_info:
+          type: object
+        first_result:
+          type: object
+        milestones:
+          type: array
+      required:
+        - onboarding_id
+        - customer_info
+        - first_result
+    evidence_sources:
+      type: object
+      properties:
+        screenshots:
+          type: array
+          items:
+            type: string
+            format: uri
+        metrics_data:
+          type: object
+        customer_feedback:
+          type: string
+        before_after:
+          type: object
+          properties:
+            before:
+              type: object
+            after:
+              type: object
+  required:
+    - onboarding_context
+    - evidence_sources
+
+output_schema:
+  type: object
+  properties:
+    evidence_package_id:
+      type: string
+    proof_document:
+      type: object
+      properties:
+        url:
+          type: string
+        format:
+          type: string
+          enum: [pdf, html, presentation]
+        language:
+          type: string
+    case_study:
+      type: object
+      properties:
+        title:
+          type: string
+        summary:
+          type: string
+        challenge:
+          type: string
+        solution:
+          type: string
+        results:
+          type: object
+        testimonial:
+          type: string
+        published:
+          type: boolean
+    roi_report:
+      type: object
+      properties:
+        time_saved:
+          type: number
+        cost_saved:
+          type: number
+        revenue_impact:
+          type: number
+        efficiency_gain:
+          type: number
+        roi_percentage:
+          type: number
+    proof_ready:
+      type: boolean
+      description: Whether proof package is complete and validated
+
+transitions:
+  on_success:
+    - condition: proof_ready == true
+      next_agent: monitoring
+      event: proof_compiled
+  on_failure:
+    - condition: proof_ready == false
+      action: request_additional_evidence
+  on_timeout:
+    - after: 3d
+      next_agent: monitoring
+      event: evidence_incomplete
+
+tools:
+  - name: evidence_collector
+    type: data_aggregation
+    config:
+      sources:
+        - type: screenshots
+          storage: s3
+          formats: [png, jpg, pdf]
+        - type: metrics
+          source: database
+          queries:
+            - performance_metrics
+            - usage_statistics
+            - success_indicators
+        - type: feedback
+          source: survey
+          platforms: [email, in_app, typeform]
+        - type: recordings
+          source: loom
+          types: [demo, results_walkthrough]
+      validation:
+        required_items:
+          - at_least_3_screenshots
+          - quantitative_metrics
+          - customer_quote
+          - before_after_comparison
+
+  - name: proof_compiler
+    type: document_generation
+    config:
+      template_path: prompts/evidence/
+      languages: [NL, FR, EN, TR]
+      sections:
+        - executive_summary
+        - customer_profile
+        - challenge_overview
+        - solution_implemented
+        - results_achieved
+        - roi_calculation
+        - customer_testimonial
+        - visual_evidence
+        - next_steps
+      formats:
+        pdf:
+          branding: true
+          page_limit: 5
+        html:
+          interactive: true
+          sharing_enabled: true
+        presentation:
+          slides: 10
+          template: corporate
+
+  - name: roi_calculator
+    type: calculation
+    config:
+      metrics:
+        time_saved:
+          unit: hours
+          formula: (manual_time - automated_time) * frequency
+        cost_saved:
+          unit: eur
+          formula: time_saved * hourly_rate
+        revenue_impact:
+          unit: eur
+          formula: additional_capacity * conversion_rate * avg_deal_size
+        efficiency_gain:
+          unit: percentage
+          formula: (new_output - old_output) / old_output * 100
+        roi:
+          unit: percentage
+          formula: (total_benefit - investment) / investment * 100
+      validation:
+        min_time_saved: 5h
+        min_roi: 100
+
+  - name: case_study_generator
+    type: content_creation
+    config:
+      template: success_story
+      anonymization_option: true
+      approval_workflow:
+        - customer_review
+        - legal_review
+        - marketing_approval
+      distribution_channels:
+        - website
+        - social_media
+        - sales_collateral
+        - email_campaigns
+
+  - name: testimonial_extractor
+    type: nlp_processing
+    config:
+      sources:
+        - customer_feedback
+        - meeting_transcripts
+        - email_communications
+      extraction_criteria:
+        - positive_sentiment
+        - specific_results
+        - quotable_phrases
+        - attribution_approved
+      formatting:
+        - short_quote: 1_sentence
+        - medium_quote: 2_3_sentences
+        - long_quote: paragraph
+      approval_required: true
+
+  - name: visual_evidence_processor
+    type: media_processing
+    config:
+      screenshot_enhancement:
+        - crop_to_relevant
+        - highlight_key_metrics
+        - add_annotations
+        - privacy_blur
+      before_after_comparison:
+        - side_by_side_layout
+        - metric_overlays
+        - timeline_visualization
+      chart_generation:
+        - roi_visualization
+        - timeline_charts
+        - metric_comparisons
+        - growth_trends
+
+monitoring:
+  metrics:
+    - name: evidence_completion_rate
+      type: percentage
+    - name: avg_roi_reported
+      type: percentage
+    - name: case_study_approval_rate
+      type: percentage
+    - name: proof_compilation_time
+      type: duration
+    - name: customer_approval_rate
+      type: percentage
+
+  alerts:
+    - condition: evidence_completion_rate < 0.8
+      severity: warning
+    - condition: avg_roi_reported < 100
+      severity: info
+    - condition: proof_compilation_time > 2d
+      severity: warning
+
+state_persistence:
+  type: database
+  table: evidence_packages
+  fields:
+    - evidence_package_id
+    - onboarding_context
+    - evidence_sources
+    - proof_document
+    - case_study
+    - roi_report
+    - proof_ready
+    - customer_approved
+    - created_at
+    - approved_at
+    - published_at

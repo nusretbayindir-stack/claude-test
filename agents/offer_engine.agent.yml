@@ -1,0 +1,255 @@
+name: offer_engine
+description: Single-page PSL offer generator with multi-language support and payment integration
+version: 1.0.0
+
+capabilities:
+  - offer_generation
+  - multi_language_support
+  - pricing_calculation
+  - payment_processing
+  - contract_generation
+
+input_schema:
+  type: object
+  properties:
+    sales_context:
+      type: object
+      description: Context from sales conversation
+      properties:
+        conversation_id:
+          type: string
+        prospect_info:
+          type: object
+        rocket9_score:
+          type: object
+        bamf_status:
+          type: object
+        requirements:
+          type: array
+          items:
+            type: string
+      required:
+        - conversation_id
+        - prospect_info
+    pricing_params:
+      type: object
+      properties:
+        base_package:
+          type: string
+          enum: [starter, growth, enterprise]
+        customizations:
+          type: array
+          items:
+            type: object
+        discount_applied:
+          type: number
+          minimum: 0
+          maximum: 50
+    language:
+      type: string
+      enum: [NL, FR, EN, TR]
+      default: NL
+  required:
+    - sales_context
+    - pricing_params
+    - language
+
+output_schema:
+  type: object
+  properties:
+    offer_id:
+      type: string
+      description: Unique offer identifier
+    offer_document:
+      type: object
+      properties:
+        url:
+          type: string
+        language:
+          type: string
+        version:
+          type: string
+        generated_at:
+          type: string
+          format: date-time
+    pricing:
+      type: object
+      properties:
+        base_price:
+          type: number
+        customizations_price:
+          type: number
+        discount:
+          type: number
+        total_price:
+          type: number
+        currency:
+          type: string
+          default: EUR
+        payment_terms:
+          type: string
+    payment_status:
+      type: string
+      enum: [pending, paid, failed, refunded]
+    contract_signed:
+      type: boolean
+    valid_until:
+      type: string
+      format: date-time
+
+transitions:
+  on_success:
+    - condition: payment_status == 'paid' && contract_signed == true
+      next_agent: onboarding
+      event: payment_received
+  on_failure:
+    - condition: payment_status == 'failed'
+      next_agent: sales
+      event: payment_failed
+  on_timeout:
+    - after: 7d
+      action: send_reminder
+    - after: 14d
+      next_agent: monitoring
+      event: offer_expired
+
+tools:
+  - name: psl_offer_generator
+    type: document_generation
+    config:
+      template_path: prompts/offers/
+      languages:
+        NL: templates/offer_nl.md
+        FR: templates/offer_fr.md
+        EN: templates/offer_en.md
+        TR: templates/offer_tr.md
+      sections:
+        - executive_summary
+        - problem_statement
+        - proposed_solution
+        - deliverables
+        - timeline
+        - pricing
+        - terms_and_conditions
+      format: pdf
+      branding: true
+
+  - name: pricing_calculator
+    type: calculation
+    config:
+      packages:
+        starter:
+          base_price: 2500
+          features:
+            - basic_automation
+            - standard_support
+            - 1_user
+        growth:
+          base_price: 5000
+          features:
+            - advanced_automation
+            - priority_support
+            - 5_users
+            - custom_workflows
+        enterprise:
+          base_price: 10000
+          features:
+            - full_automation
+            - dedicated_support
+            - unlimited_users
+            - white_label
+            - sla_guarantee
+      customizations:
+        - name: additional_user
+          price: 100
+        - name: integration
+          price: 500
+        - name: training
+          price: 1000
+        - name: custom_development
+          price: 2500
+      discount_rules:
+        annual_payment: 10
+        referral: 15
+        volume: 20
+
+  - name: payment_processor
+    type: payment
+    config:
+      provider: stripe
+      api_key: ${STRIPE_API_KEY}
+      accepted_methods:
+        - card
+        - sepa_debit
+        - ideal
+        - bancontact
+      currency: EUR
+      invoice_automation: true
+      webhook_url: ${PAYMENT_WEBHOOK_URL}
+
+  - name: contract_generator
+    type: legal
+    config:
+      templates_path: prompts/contracts/
+      languages: [NL, FR, EN, TR]
+      signature_provider: docusign
+      required_fields:
+        - client_name
+        - client_address
+        - service_description
+        - price
+        - payment_terms
+        - start_date
+        - duration
+      compliance:
+        - gdpr
+        - local_regulations
+
+  - name: validator
+    type: validation
+    dependency: validation
+    config:
+      checks:
+        - format_validation
+        - pii_protection
+        - pricing_accuracy
+        - legal_compliance
+
+monitoring:
+  metrics:
+    - name: offer_acceptance_rate
+      type: percentage
+    - name: payment_success_rate
+      type: percentage
+    - name: avg_time_to_payment
+      type: duration
+    - name: avg_offer_value
+      type: currency
+    - name: contract_signing_rate
+      type: percentage
+
+  alerts:
+    - condition: offer_acceptance_rate < 0.4
+      severity: warning
+    - condition: payment_success_rate < 0.9
+      severity: critical
+    - condition: avg_time_to_payment > 7d
+      severity: info
+
+state_persistence:
+  type: database
+  table: offers
+  fields:
+    - offer_id
+    - sales_context
+    - pricing_params
+    - language
+    - offer_document
+    - pricing
+    - payment_status
+    - contract_signed
+    - valid_until
+    - created_at
+    - updated_at
+    - signed_at
+    - paid_at

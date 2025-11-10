@@ -1,0 +1,151 @@
+name: booking
+description: Calendly integration for meeting slot booking
+version: 1.0.0
+
+capabilities:
+  - calendar_integration
+  - slot_management
+  - automated_scheduling
+  - reminder_sending
+
+input_schema:
+  type: object
+  properties:
+    contact_info:
+      type: object
+      description: Contact information
+      properties:
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        phone:
+          type: string
+        timezone:
+          type: string
+      required:
+        - email
+        - name
+    meeting_type:
+      type: string
+      enum: [discovery, demo, consultation]
+      default: discovery
+    preferred_slots:
+      type: array
+      items:
+        type: object
+        properties:
+          start_time:
+            type: string
+            format: date-time
+          end_time:
+            type: string
+            format: date-time
+  required:
+    - contact_info
+
+output_schema:
+  type: object
+  properties:
+    booking_id:
+      type: string
+      description: Unique booking identifier
+    meeting_link:
+      type: string
+      description: Video conference link
+    scheduled_time:
+      type: string
+      format: date-time
+    status:
+      type: string
+      enum: [scheduled, rescheduled, cancelled, completed]
+    attendees:
+      type: array
+      items:
+        type: object
+        properties:
+          email:
+            type: string
+          status:
+            type: string
+            enum: [confirmed, tentative, declined]
+
+transitions:
+  on_success:
+    - condition: status == 'completed'
+      next_agent: sales
+      event: meeting_booked
+  on_failure:
+    - condition: status == 'cancelled'
+      next_agent: monitoring
+      event: booking_cancelled
+  on_timeout:
+    - after: 24h
+      action: send_reminder
+    - after: 48h
+      next_agent: monitoring
+      event: no_confirmation
+
+tools:
+  - name: calendly_integration
+    type: scheduling
+    config:
+      api_key: ${CALENDLY_API_KEY}
+      event_types:
+        discovery: 30min
+        demo: 45min
+        consultation: 60min
+      buffer_time: 15min
+      availability_rules:
+        - days: [mon, tue, wed, thu, fri]
+          hours: [9-17]
+          timezone: Europe/Brussels
+
+  - name: reminder_system
+    type: notification
+    config:
+      reminders:
+        - type: email
+          schedule: 24h_before
+        - type: sms
+          schedule: 1h_before
+      confirmation_required: true
+
+  - name: video_conferencing
+    type: integration
+    config:
+      provider: zoom
+      auto_generate: true
+      recording: optional
+
+monitoring:
+  metrics:
+    - name: booking_rate
+      type: percentage
+    - name: show_up_rate
+      type: percentage
+    - name: cancellation_rate
+      type: percentage
+    - name: reschedule_rate
+      type: percentage
+
+  alerts:
+    - condition: show_up_rate < 0.7
+      severity: warning
+    - condition: cancellation_rate > 0.3
+      severity: warning
+
+state_persistence:
+  type: database
+  table: bookings
+  fields:
+    - booking_id
+    - contact_info
+    - meeting_type
+    - scheduled_time
+    - status
+    - created_at
+    - updated_at
+    - meeting_link
+    - notes

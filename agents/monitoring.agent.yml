@@ -1,0 +1,320 @@
+name: monitoring
+description: Health monitoring, SLO tracking, and automated recovery with daily reporting
+version: 1.0.0
+
+capabilities:
+  - health_monitoring
+  - slo_tracking
+  - anomaly_detection
+  - automated_recovery
+  - daily_reporting
+
+input_schema:
+  type: object
+  properties:
+    monitored_entity:
+      type: object
+      description: Entity to monitor (customer, workflow, agent, etc.)
+      properties:
+        entity_type:
+          type: string
+          enum: [customer, workflow, agent, system, integration]
+        entity_id:
+          type: string
+        metadata:
+          type: object
+      required:
+        - entity_type
+        - entity_id
+    monitoring_config:
+      type: object
+      properties:
+        health_checks:
+          type: array
+          items:
+            type: object
+        slo_targets:
+          type: object
+        alert_thresholds:
+          type: object
+  required:
+    - monitored_entity
+
+output_schema:
+  type: object
+  properties:
+    monitoring_session_id:
+      type: string
+    health_status:
+      type: string
+      enum: [healthy, degraded, unhealthy, quarantined]
+    slo_compliance:
+      type: object
+      properties:
+        availability:
+          type: number
+          description: Percentage uptime
+        performance:
+          type: number
+          description: Response time compliance
+        error_rate:
+          type: number
+          description: Error rate percentage
+        compliance_score:
+          type: number
+          minimum: 0
+          maximum: 100
+    incidents:
+      type: array
+      items:
+        type: object
+        properties:
+          incident_id:
+            type: string
+          severity:
+            type: string
+            enum: [critical, high, medium, low]
+          description:
+            type: string
+          detected_at:
+            type: string
+            format: date-time
+          resolved_at:
+            type: string
+            format: date-time
+          recovery_action:
+            type: string
+    daily_report:
+      type: object
+      properties:
+        report_date:
+          type: string
+          format: date
+        summary:
+          type: string
+        metrics:
+          type: object
+        recommendations:
+          type: array
+          items:
+            type: string
+
+transitions:
+  on_success:
+    - condition: health_status == 'healthy'
+      action: continue_monitoring
+  on_failure:
+    - condition: health_status == 'unhealthy'
+      action: trigger_recovery
+    - condition: health_status == 'quarantined'
+      next_agent: retention
+      event: customer_at_risk
+  on_schedule:
+    - cron: "0 9 * * *"
+      action: generate_daily_report
+
+tools:
+  - name: health_checker
+    type: monitoring
+    config:
+      checks:
+        uptime:
+          endpoint: /health
+          interval: 1m
+          timeout: 5s
+        performance:
+          metrics:
+            - response_time
+            - throughput
+            - cpu_usage
+            - memory_usage
+          interval: 5m
+        functionality:
+          tests:
+            - critical_workflow_execution
+            - integration_connectivity
+            - data_pipeline_status
+          interval: 15m
+        business_metrics:
+          kpis:
+            - daily_active_users
+            - conversion_rate
+            - customer_satisfaction
+          interval: 1h
+
+  - name: slo_tracker
+    type: compliance
+    config:
+      slos:
+        availability:
+          target: 99.9
+          measurement_window: 30d
+          calculation: uptime / total_time * 100
+        performance:
+          target: 95
+          metric: p95_response_time < 2s
+          measurement_window: 7d
+        error_rate:
+          target: 1
+          metric: errors / total_requests * 100
+          measurement_window: 24h
+        customer_satisfaction:
+          target: 8
+          metric: avg_csat_score
+          measurement_window: 30d
+      error_budget:
+        calculation: (1 - slo_target) * measurement_window
+        alerting:
+          - threshold: 50_percent_consumed
+            severity: warning
+          - threshold: 80_percent_consumed
+            severity: critical
+
+  - name: anomaly_detector
+    type: ml_analysis
+    config:
+      algorithms:
+        - statistical_deviation
+        - trend_analysis
+        - pattern_recognition
+      metrics_monitored:
+        - traffic_volume
+        - error_rates
+        - response_times
+        - conversion_rates
+        - user_behavior
+      sensitivity: medium
+      learning_period: 7d
+      alert_on:
+        - sudden_spikes
+        - gradual_degradation
+        - unusual_patterns
+        - threshold_violations
+
+  - name: recovery_engine
+    type: automation
+    config:
+      strategies:
+        retry:
+          enabled: true
+          max_attempts: 3
+          backoff: exponential
+          initial_delay: 1s
+          max_delay: 60s
+        provider_switch:
+          enabled: true
+          fallback_providers:
+            - primary: openai
+              fallback: anthropic
+            - primary: stripe
+              fallback: mollie
+          switch_criteria:
+            - error_rate > 5_percent
+            - response_time > 5s
+            - availability < 99_percent
+        quarantine:
+          enabled: true
+          triggers:
+            - consecutive_failures > 5
+            - error_rate > 20_percent
+            - security_incident
+          duration: 1h
+          escalation: true
+        circuit_breaker:
+          enabled: true
+          failure_threshold: 5
+          timeout: 30s
+          reset_timeout: 60s
+      notification:
+        channels:
+          - slack
+          - email
+          - pagerduty
+        severity_routing:
+          critical: [pagerduty, slack, email]
+          high: [slack, email]
+          medium: [slack]
+          low: [email]
+
+  - name: daily_reporter
+    type: reporting
+    config:
+      schedule: "0 9 * * *"
+      timezone: Europe/Brussels
+      report_sections:
+        - executive_summary
+        - health_overview
+        - slo_compliance
+        - incidents_summary
+        - performance_metrics
+        - anomalies_detected
+        - recovery_actions
+        - recommendations
+      formats:
+        - email
+        - dashboard
+        - pdf
+      recipients:
+        - account_managers
+        - technical_team
+        - customer_success
+      customization:
+        customer_facing: true
+        internal_details: true
+        trend_analysis: 7d
+        comparison: week_over_week
+
+  - name: log_aggregator
+    type: logging
+    config:
+      sources:
+        - application_logs
+        - system_logs
+        - audit_logs
+        - access_logs
+      retention: 90d
+      indexing: true
+      search_enabled: true
+      export_formats: [json, csv]
+
+monitoring:
+  metrics:
+    - name: overall_health_score
+      type: percentage
+    - name: slo_compliance_rate
+      type: percentage
+    - name: mttr
+      type: duration
+      description: Mean time to recovery
+    - name: incident_count
+      type: number
+    - name: automated_recovery_success_rate
+      type: percentage
+    - name: false_positive_rate
+      type: percentage
+
+  alerts:
+    - condition: overall_health_score < 70
+      severity: critical
+    - condition: slo_compliance_rate < 95
+      severity: high
+    - condition: mttr > 30m
+      severity: medium
+    - condition: incident_count > 10
+      severity: warning
+
+state_persistence:
+  type: database
+  table: monitoring_sessions
+  fields:
+    - monitoring_session_id
+    - monitored_entity
+    - monitoring_config
+    - health_status
+    - slo_compliance
+    - incidents
+    - recovery_actions
+    - daily_reports
+    - created_at
+    - last_checked_at
+    - last_incident_at

@@ -1,0 +1,239 @@
+name: sales
+description: Sales conversation agent using Rocket 9, Ask×3, and BAMF methodologies
+version: 1.0.0
+
+capabilities:
+  - discovery_conversation
+  - needs_assessment
+  - objection_handling
+  - closing_techniques
+
+input_schema:
+  type: object
+  properties:
+    prospect_info:
+      type: object
+      description: Prospect information from booking
+      properties:
+        contact:
+          type: object
+        company:
+          type: object
+        pain_points:
+          type: array
+          items:
+            type: string
+        budget_range:
+          type: string
+    meeting_context:
+      type: object
+      properties:
+        booking_id:
+          type: string
+        meeting_notes:
+          type: string
+        duration:
+          type: integer
+  required:
+    - prospect_info
+
+output_schema:
+  type: object
+  properties:
+    conversation_id:
+      type: string
+    sales_stage:
+      type: string
+      enum: [discovery, qualification, presentation, negotiation, closed]
+    decision:
+      type: string
+      enum: [yes, maybe, no]
+    rocket9_score:
+      type: object
+      description: Rocket 9 qualification scores
+      properties:
+        pain:
+          type: integer
+          minimum: 0
+          maximum: 10
+        power:
+          type: integer
+          minimum: 0
+          maximum: 10
+        vision:
+          type: integer
+          minimum: 0
+          maximum: 10
+        value:
+          type: integer
+          minimum: 0
+          maximum: 10
+        control:
+          type: integer
+          minimum: 0
+          maximum: 10
+    ask3_responses:
+      type: array
+      description: Three critical questions asked
+      items:
+        type: object
+        properties:
+          question:
+            type: string
+          answer:
+            type: string
+          insight:
+            type: string
+    bamf_status:
+      type: object
+      description: Budget, Authority, Motivation, Fit
+      properties:
+        budget:
+          type: boolean
+        authority:
+          type: boolean
+        motivation:
+          type: boolean
+        fit:
+          type: boolean
+    next_steps:
+      type: array
+      items:
+        type: string
+
+transitions:
+  on_success:
+    - condition: decision == 'yes'
+      next_agent: offer_engine
+      event: deal_won
+    - condition: decision == 'maybe'
+      next_agent: booking
+      event: followup_required
+  on_failure:
+    - condition: decision == 'no'
+      next_agent: monitoring
+      event: deal_lost
+  on_timeout:
+    - after: 3d
+      action: send_followup
+    - after: 7d
+      next_agent: monitoring
+      event: no_response
+
+tools:
+  - name: rocket9_framework
+    type: qualification
+    config:
+      scoring_criteria:
+        pain:
+          questions:
+            - "What is the biggest challenge you face?"
+            - "What happens if you don't solve this?"
+          threshold: 7
+        power:
+          questions:
+            - "Who else needs to be involved in this decision?"
+            - "What is your decision-making process?"
+          threshold: 7
+        vision:
+          questions:
+            - "What does success look like in 6 months?"
+            - "How will this impact your business?"
+          threshold: 6
+        value:
+          questions:
+            - "What is the cost of not solving this?"
+            - "What is your expected ROI?"
+          threshold: 7
+        control:
+          questions:
+            - "What is your timeline?"
+            - "What could prevent this from moving forward?"
+          threshold: 6
+
+  - name: ask3_engine
+    type: discovery
+    config:
+      strategy: problem_agitation_solution
+      critical_questions:
+        - category: current_state
+          template: "Walk me through your current {process}"
+        - category: pain_impact
+          template: "How is this affecting your {metric}?"
+        - category: decision_criteria
+          template: "What would make this a no-brainer for you?"
+
+  - name: bamf_checker
+    type: qualification
+    config:
+      budget:
+        verify_questions:
+          - "What budget have you allocated for this?"
+          - "Is this budgeted for this fiscal year?"
+      authority:
+        verify_questions:
+          - "Who has final approval on this?"
+          - "Do you have the authority to move forward?"
+      motivation:
+        verify_questions:
+          - "Why is this a priority now?"
+          - "What happens if you wait 6 months?"
+      fit:
+        criteria:
+          - technical_requirements
+          - timeline_compatibility
+          - resource_availability
+
+  - name: objection_handler
+    type: conversation
+    config:
+      common_objections:
+        price:
+          - reframe: value_vs_cost
+          - technique: roi_calculator
+        timing:
+          - reframe: cost_of_delay
+          - technique: urgency_builder
+        competition:
+          - reframe: unique_value_prop
+          - technique: differentiation_matrix
+
+monitoring:
+  metrics:
+    - name: qualification_rate
+      type: percentage
+    - name: conversion_to_offer
+      type: percentage
+    - name: average_rocket9_score
+      type: number
+    - name: bamf_complete_rate
+      type: percentage
+    - name: avg_sales_cycle_days
+      type: number
+
+  alerts:
+    - condition: qualification_rate < 0.5
+      severity: warning
+    - condition: conversion_to_offer < 0.3
+      severity: warning
+    - condition: avg_sales_cycle_days > 14
+      severity: info
+
+state_persistence:
+  type: database
+  table: sales_conversations
+  fields:
+    - conversation_id
+    - prospect_info
+    - sales_stage
+    - decision
+    - rocket9_score
+    - ask3_responses
+    - bamf_status
+    - objections_raised
+    - objections_handled
+    - next_steps
+    - created_at
+    - updated_at
+    - call_recording_url
+    - transcript

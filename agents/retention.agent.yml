@@ -1,0 +1,359 @@
+name: retention
+description: Customer health scoring and upsell recommendation engine
+version: 1.0.0
+
+capabilities:
+  - health_score_calculation
+  - churn_prediction
+  - upsell_identification
+  - engagement_tracking
+  - intervention_planning
+
+input_schema:
+  type: object
+  properties:
+    customer_context:
+      type: object
+      description: Customer account context
+      properties:
+        customer_id:
+          type: string
+        account_info:
+          type: object
+        subscription:
+          type: object
+        usage_data:
+          type: object
+        support_history:
+          type: array
+      required:
+        - customer_id
+    monitoring_data:
+      type: object
+      description: Data from monitoring agent
+      properties:
+        health_status:
+          type: string
+        slo_compliance:
+          type: object
+        incidents:
+          type: array
+        engagement_metrics:
+          type: object
+  required:
+    - customer_context
+
+output_schema:
+  type: object
+  properties:
+    retention_assessment_id:
+      type: string
+    health_score:
+      type: object
+      properties:
+        overall_score:
+          type: number
+          minimum: 0
+          maximum: 100
+        category:
+          type: string
+          enum: [healthy, at_risk, critical, churned]
+        factors:
+          type: object
+          properties:
+            product_usage:
+              type: number
+            engagement:
+              type: number
+            support_sentiment:
+              type: number
+            payment_health:
+              type: number
+            feature_adoption:
+              type: number
+    churn_risk:
+      type: object
+      properties:
+        probability:
+          type: number
+          minimum: 0
+          maximum: 100
+        risk_level:
+          type: string
+          enum: [low, medium, high, critical]
+        indicators:
+          type: array
+          items:
+            type: string
+        predicted_churn_date:
+          type: string
+          format: date
+    upsell_opportunities:
+      type: array
+      items:
+        type: object
+        properties:
+          opportunity_type:
+            type: string
+            enum: [expansion, cross_sell, upgrade, add_on]
+          product:
+            type: string
+          confidence:
+            type: number
+            minimum: 0
+            maximum: 100
+          potential_value:
+            type: number
+          timing:
+            type: string
+          rationale:
+            type: string
+    intervention_plan:
+      type: object
+      properties:
+        recommended_actions:
+          type: array
+          items:
+            type: object
+            properties:
+              action:
+                type: string
+              priority:
+                type: string
+                enum: [urgent, high, medium, low]
+              timeline:
+                type: string
+              owner:
+                type: string
+        next_touchpoint:
+          type: string
+          format: date-time
+
+transitions:
+  on_success:
+    - condition: health_score.category == 'healthy' && upsell_opportunities.length > 0
+      next_agent: sales
+      event: upsell_opportunity
+  on_failure:
+    - condition: health_score.category == 'critical'
+      action: escalate_to_csm
+      event: churn_imminent
+  on_schedule:
+    - cron: "0 10 * * 1"
+      action: weekly_health_check
+
+tools:
+  - name: health_score_calculator
+    type: analytics
+    config:
+      scoring_model:
+        weights:
+          product_usage: 30
+          engagement: 25
+          support_sentiment: 20
+          payment_health: 15
+          feature_adoption: 10
+      metrics:
+        product_usage:
+          - daily_active_usage
+          - feature_usage_breadth
+          - workflow_completion_rate
+          - time_in_product
+        engagement:
+          - login_frequency
+          - session_duration
+          - email_open_rate
+          - support_responsiveness
+        support_sentiment:
+          - ticket_volume
+          - ticket_severity
+          - csat_score
+          - nps_score
+        payment_health:
+          - payment_on_time
+          - invoice_disputes
+          - upgrade_history
+          - contract_renewal_status
+        feature_adoption:
+          - new_feature_usage
+          - advanced_feature_usage
+          - integration_count
+          - automation_level
+      thresholds:
+        healthy: 70-100
+        at_risk: 40-69
+        critical: 0-39
+      recalculation: daily
+
+  - name: churn_predictor
+    type: ml_model
+    config:
+      model: gradient_boosting
+      features:
+        - health_score_trend
+        - usage_decline_rate
+        - support_ticket_frequency
+        - payment_delays
+        - competitor_mentions
+        - feature_request_ratio
+        - contract_value
+        - customer_tenure
+      prediction_window: 90d
+      confidence_threshold: 70
+      early_warning_days: 30
+
+  - name: upsell_recommender
+    type: recommendation
+    config:
+      strategies:
+        expansion:
+          triggers:
+            - usage_near_limit
+            - team_growth
+            - high_engagement
+          offers:
+            - additional_seats
+            - higher_tier_package
+            - volume_increase
+        cross_sell:
+          triggers:
+            - feature_requests_in_category
+            - workflow_gaps
+            - complementary_usage_patterns
+          offers:
+            - additional_modules
+            - integrations
+            - professional_services
+        upgrade:
+          triggers:
+            - advanced_feature_interest
+            - enterprise_needs
+            - scaling_indicators
+          offers:
+            - premium_tier
+            - enterprise_package
+            - white_label
+        add_on:
+          triggers:
+            - specific_use_cases
+            - seasonal_needs
+            - project_based_requirements
+          offers:
+            - consulting_hours
+            - training_sessions
+            - custom_development
+      timing_optimization:
+        best_time_after_onboarding: 60d
+        renewal_window: 30d_before
+        success_milestone: true
+        avoid_during_issues: true
+
+  - name: engagement_tracker
+    type: monitoring
+    config:
+      touchpoints:
+        - login_events
+        - feature_usage
+        - support_interactions
+        - email_engagement
+        - community_participation
+        - webinar_attendance
+        - case_study_participation
+      patterns:
+        - usage_trends
+        - seasonal_variations
+        - team_dynamics
+        - adoption_velocity
+      alerts:
+        - engagement_drop > 30_percent
+        - no_login > 7d
+        - feature_abandonment
+        - support_surge
+
+  - name: intervention_planner
+    type: workflow
+    config:
+      playbooks:
+        healthy_customer:
+          - quarterly_business_review
+          - success_story_request
+          - upsell_presentation
+          - referral_request
+        at_risk_customer:
+          - proactive_check_in
+          - usage_optimization_session
+          - feature_training
+          - executive_touchpoint
+        critical_customer:
+          - immediate_csm_assignment
+          - executive_escalation
+          - recovery_plan_creation
+          - win_back_offer
+      automation:
+        - auto_schedule_qbr
+        - send_health_alerts
+        - trigger_workflows
+        - update_crm
+
+  - name: success_metrics_dashboard
+    type: reporting
+    config:
+      kpis:
+        - net_revenue_retention
+        - gross_revenue_retention
+        - customer_lifetime_value
+        - expansion_revenue
+        - churn_rate
+        - health_score_distribution
+        - upsell_conversion_rate
+      visualization:
+        - trend_charts
+        - cohort_analysis
+        - segment_breakdown
+        - risk_heatmap
+      sharing:
+        - executive_dashboard
+        - csm_dashboard
+        - customer_portal
+
+monitoring:
+  metrics:
+    - name: avg_health_score
+      type: number
+    - name: churn_rate
+      type: percentage
+    - name: at_risk_customer_percentage
+      type: percentage
+    - name: upsell_conversion_rate
+      type: percentage
+    - name: nrr
+      type: percentage
+      description: Net revenue retention
+    - name: intervention_success_rate
+      type: percentage
+
+  alerts:
+    - condition: avg_health_score < 70
+      severity: warning
+    - condition: at_risk_customer_percentage > 20
+      severity: critical
+    - condition: churn_rate > 5
+      severity: critical
+    - condition: nrr < 100
+      severity: high
+
+state_persistence:
+  type: database
+  table: retention_assessments
+  fields:
+    - retention_assessment_id
+    - customer_context
+    - monitoring_data
+    - health_score
+    - churn_risk
+    - upsell_opportunities
+    - intervention_plan
+    - created_at
+    - updated_at
+    - last_intervention_at
+    - historical_scores

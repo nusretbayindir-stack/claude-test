@@ -1,0 +1,28 @@
+{
+  "name": "claude-test",
+  "version": "1.0.0",
+  "description": "LLM rate limiter implementation with Anthropic SDK",
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node-dev --respawn --transpile-only",
+    "test": "jest"
+  },
+  "keywords": [
+    "llm",
+    "rate-limiter",
+    "anthropic",
+    "claude"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.30.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "ts-node": "^10.9.2",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "^5.3.3"
+  }
+}

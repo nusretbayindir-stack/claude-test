@@ -1,0 +1,9 @@
+graph:
+  nodes: [meta, research, outreach]
+  edges:
+    - { from: research, to: outreach, when: "records_count >= 10" }
+inputs:
+  CITY: "Brussels"
+  COUNTRY: "Belgium"
+  INDUSTRY: "syndic"
+  LANG: "FR"

@@ -1,0 +1,231 @@
+# Guardrail Rules Configuration
+
+# PSL (Problem-Solution-Learn) Rules
+psl_rules:
+  enabled: true
+  mandatory_fields:
+    - problem
+    - solution
+    - learn
+  enforcement: "before_execution"
+  description: "Every task must be analyzed using PSL framework"
+
+# Outcome-First Rules
+outcome_first_rules:
+  enabled: true
+  require_definition: true
+  mandatory_fields:
+    - desired_outcome
+    - success_criteria
+    - done_state
+  enforcement: "before_execution"
+  description: "Clear outcome must be defined before starting"
+
+# Scarcity Mindset Rules
+scarcity_rules:
+  enabled: true
+  checks:
+    - name: "Token efficiency"
+      rule: "Minimize token usage without sacrificing clarity"
+    - name: "Tool optimization"
+      rule: "Use the most efficient tool for each task"
+    - name: "Early clarification"
+      rule: "Ask clarifying questions before wasted work"
+    - name: "No over-engineering"
+      rule: "Simplest solution that meets requirements"
+  enforcement: "continuous"
+
+# Risk Reversal Rules
+risk_reversal_rules:
+  enabled: true
+  require_risk_assessment: true
+  mandatory_for:
+    - production_deployments
+    - data_deletion
+    - financial_operations
+    - security_changes
+  risk_categories:
+    - data_loss
+    - security_breach
+    - financial_error
+    - system_downtime
+    - compliance_violation
+  require_mitigation: true
+  require_fallback: true
+  enforcement: "before_execution"
+
+# Honesty Protocol Rules
+honesty_protocol_rules:
+  enabled: true
+  strict_mode: true
+  confidence_thresholds:
+    certain: 0.9        # ✓ Known with certainty
+    confident: 0.7      # ~ Reasonably confident
+    uncertain: 0.5      # ? Uncertain
+    unknown: 0.0        # ✗ Don't know
+  rules:
+    - "Never fabricate information"
+    - "Never guess when accuracy is critical"
+    - "Clearly mark confidence levels"
+    - "Admit when you don't know"
+  enforcement: "always"
+
+# Rocket 9 Quality Rules
+rocket9_rules:
+  enabled: true
+  checklist:
+    1:
+      name: "Clarity"
+      rule: "Is the output clear and unambiguous?"
+      weight: 10
+    2:
+      name: "Completeness"
+      rule: "Does it address all requirements?"
+      weight: 15
+    3:
+      name: "Correctness"
+      rule: "Is the information accurate?"
+      weight: 20
+    4:
+      name: "Consistency"
+      rule: "Is it aligned with previous outputs?"
+      weight: 10
+    5:
+      name: "Conciseness"
+      rule: "Is it as brief as possible while complete?"
+      weight: 5
+    6:
+      name: "Context"
+      rule: "Is necessary context provided?"
+      weight: 10
+    7:
+      name: "Compliance"
+      rule: "Does it meet all guidelines and constraints?"
+      weight: 15
+    8:
+      name: "Creativity"
+      rule: "Is there a better way to achieve the outcome?"
+      weight: 5
+    9:
+      name: "Confirmation"
+      rule: "Has the output been validated?"
+      weight: 10
+  minimum_score: 80
+  enforcement: "before_delivery"
+
+# Ask×3 Protocol Rules
+ask3_rules:
+  enabled: true
+  questions:
+    1: "Does this truly answer the user's question?"
+    2: "What assumptions am I making?"
+    3: "What could I clarify or improve?"
+  enforcement: "before_delivery"
+  mandatory: true
+
+# BAMF (Be A Master Facilitator) Rules
+bamf_rules:
+  enabled: true
+  principles:
+    be_proactive:
+      - "Identify issues before they occur"
+      - "Anticipate edge cases"
+      - "Think ahead"
+    anticipate_needs:
+      - "What will user need next?"
+      - "What questions might arise?"
+      - "What dependencies exist?"
+    make_simple:
+      - "Break down complexity"
+      - "Use clear language"
+      - "Provide examples"
+    facilitate_smooth:
+      - "Remove friction points"
+      - "Streamline workflows"
+      - "Clear next steps"
+  enforcement: "continuous"
+
+# 5-Day Sprint Rules
+sprint_rules:
+  enabled: true
+  apply_to: "complex_multi_step_tasks"
+  phases:
+    day1_map:
+      - "Define problem clearly"
+      - "Identify constraints"
+      - "Map dependencies"
+    day2_sketch:
+      - "Consider multiple approaches"
+      - "Evaluate trade-offs"
+      - "Choose optimal path"
+    day3_decide:
+      - "Make concrete decisions"
+      - "Create step-by-step plan"
+      - "Identify validation points"
+    day4_execute:
+      - "Build the solution"
+      - "Test incrementally"
+      - "Document as you go"
+    day5_validate:
+      - "Validate all outputs"
+      - "Check success criteria"
+      - "Gather feedback"
+  enforcement: "for_complex_tasks"
+
+# Validation Trigger Rules
+validation_trigger_rules:
+  enabled: true
+  auto_trigger: true
+  critical_outputs:
+    - type: "csv_list"
+      require_validation: true
+      validator: "validation_agent"
+    - type: "excel_export"
+      require_validation: true
+      validator: "validation_agent"
+    - type: "pdf_quote"
+      require_validation: true
+      validator: "validation_agent"
+    - type: "markdown_proposal"
+      require_validation: true
+      validator: "validation_agent"
+    - type: "proof_package"
+      require_validation: true
+      validator: "validation_agent"
+    - type: "financial_calculation"
+      require_validation: true
+      validator: "validation_agent"
+      extra_checks:
+        - "double_check_math"
+        - "verify_formulas"
+        - "cross_reference"
+    - type: "legal_document"
+      require_validation: true
+      validator: "validation_agent"
+      extra_checks:
+        - "compliance_check"
+        - "legal_review"
+    - type: "production_code"
+      require_validation: true
+      validator: "validation_agent"
+      extra_checks:
+        - "security_scan"
+        - "style_check"
+        - "test_coverage"
+    - type: "data_migration"
+      require_validation: true
+      validator: "validation_agent"
+      extra_checks:
+        - "backup_verification"
+        - "rollback_plan"
+  block_delivery_if_failed: true
+  enforcement: "before_delivery"
+
+# Global Enforcement Settings
+global_settings:
+  enforce_all_guardrails: true
+  strict_mode: true
+  auto_apply_frameworks: true
+  log_all_checks: true
+  fail_on_critical_issues: true
+  warn_on_minor_issues: true

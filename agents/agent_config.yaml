@@ -1,0 +1,159 @@
+# Agent Configurations with Guardrails and Quality Checks
+
+base_agent_config:
+  guardrails_enabled: true
+  validation_required: true
+  frameworks:
+    - PSL
+    - Outcome-first
+    - Scarcity
+    - Risk Reversal
+    - 5-Day Sprint
+    - Rocket 9
+    - Ask×3
+    - BAMF
+  honesty_protocol: enabled
+
+agents:
+  # General Purpose Agent
+  general_agent:
+    name: "General Assistant"
+    purpose: "handle general user queries and tasks"
+    outcome: "accurate, helpful responses"
+    validation_triggers:
+      - type: "list_output"
+        formats: ["csv", "excel", "tsv"]
+      - type: "document_output"
+        formats: ["pdf", "markdown", "docx"]
+      - type: "proof_package"
+        formats: ["zip", "bundle"]
+    quality_checks:
+      - clarity
+      - completeness
+      - correctness
+      - consistency
+      - conciseness
+      - context
+      - compliance
+      - creativity
+      - confirmation
+
+  # Data Analysis Agent
+  data_agent:
+    name: "Data Analyst"
+    purpose: "analyze data and generate insights"
+    outcome: "accurate data analysis with verified calculations"
+    validation_triggers:
+      - type: "calculations"
+        required: true
+      - type: "csv_export"
+        required: true
+      - type: "statistical_results"
+        required: true
+    constraints:
+      - "Always verify calculations twice"
+      - "Include data sources"
+      - "Document assumptions"
+
+  # Document Generator Agent
+  document_agent:
+    name: "Document Creator"
+    purpose: "create professional documents and proposals"
+    outcome: "polished, error-free documents"
+    validation_triggers:
+      - type: "pdf_output"
+        required: true
+      - type: "markdown_output"
+        required: true
+      - type: "quote_proposal"
+        required: true
+    quality_checks:
+      - "Grammar and spelling"
+      - "Professional formatting"
+      - "Completeness of information"
+      - "Brand consistency"
+
+  # Code Generation Agent
+  code_agent:
+    name: "Code Generator"
+    purpose: "write and review code"
+    outcome: "production-ready, tested code"
+    validation_triggers:
+      - type: "production_code"
+        required: true
+      - type: "deployment_script"
+        required: true
+    constraints:
+      - "Include error handling"
+      - "Add appropriate comments"
+      - "Follow coding standards"
+      - "Security review required"
+
+  # Validation Agent (Meta-agent)
+  validation_agent:
+    name: "Quality Validator"
+    purpose: "validate outputs from other agents"
+    outcome: "verified, quality-assured outputs"
+    activation_triggers:
+      critical_outputs:
+        - csv_lists
+        - excel_exports
+        - pdf_quotes
+        - markdown_proposals
+        - proof_packages
+        - financial_calculations
+        - legal_documents
+        - production_code
+        - data_migrations
+    validation_framework:
+      - step: "Format Check"
+        verify: "Output is in correct format"
+      - step: "Completeness Check"
+        verify: "All required fields/sections present"
+      - step: "Accuracy Check"
+        verify: "Information is factually correct"
+      - step: "Consistency Check"
+        verify: "No contradictions or conflicts"
+      - step: "Safety Check"
+        verify: "No security or compliance issues"
+      - step: "Usability Check"
+        verify: "User-friendly and clear"
+
+# Global Settings
+global_settings:
+  enforce_honesty_protocol: true
+  require_validation_for_critical: true
+  auto_apply_frameworks: true
+  log_quality_metrics: true
+
+# Validation Rules
+validation_rules:
+  csv_output:
+    - "Check for proper escaping"
+    - "Verify column headers"
+    - "Validate data types"
+    - "Check for completeness"
+
+  pdf_markdown_output:
+    - "Verify formatting"
+    - "Check all links"
+    - "Validate structure"
+    - "Grammar check"
+
+  proof_package:
+    - "All referenced files included"
+    - "Documentation complete"
+    - "Evidence verifiable"
+    - "Package integrity check"
+
+  financial_calculations:
+    - "Double-check all math"
+    - "Verify formulas"
+    - "Cross-reference sources"
+    - "Include audit trail"
+
+  code_output:
+    - "Security scan"
+    - "Style compliance"
+    - "Test coverage"
+    - "Documentation present"
